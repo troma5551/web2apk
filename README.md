@@ -54,6 +54,9 @@ web2apk
 | 🎛️ **Permissions** | Camera, microphone and location when you need them |
 | 🏷️ **Versions** | Each version number gets its own APK file |
 | 🔑 **Backup** | Save and restore your signing key in one tap |
+| 🔗 **Website to app** | Paste an `https://` link to a site you own, with an offline page |
+| 🐙 **GitHub import** | Paste a repository or folder link |
+| 🧾 **Web manifest** | Name, color, orientation and icon are read automatically |
 | ⚛️ **Frameworks** | Runs `npm run build` for React, Vue and similar |
 
 ## 📁 Your project

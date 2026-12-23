@@ -1,8 +1,10 @@
 """Local web interface for web2apk."""
 import io, json, os, re, secrets, shutil, subprocess, sys, threading, time, zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import urllib.error
 from urllib.parse import parse_qs, urlsplit
 
+import importer
 import web2apk as w
 
 PORT = int(os.environ.get("WEB2APK_PORT", "8766"))
@@ -26,9 +28,9 @@ def projects():
     saved = db()
     paths = [k for k in saved if os.path.exists(k)] + w.find_projects()
     if os.path.isdir(PROJECTS):
-        paths += [os.path.join(PROJECTS, n) for n in sorted(os.listdir(PROJECTS))]
+        paths += [os.path.join(PROJECTS, n) for n in sorted(os.listdir(PROJECTS)) if not n.startswith(".")]
     return [{"path": p, "label": saved.get(p, {}).get("name") or os.path.basename(p),
-             "conf": saved.get(p, {}), "npm": os.path.isfile(os.path.join(p, "package.json"))}
+             "conf": saved.get(p, {}), "hint": importer.hints(p) if os.path.isdir(p) else {}, "npm": os.path.isfile(os.path.join(p, "package.json"))}
             for p in dict.fromkeys(paths)]
 
 
@@ -213,7 +215,10 @@ class H(BaseHTTPRequestHandler):
                     raise ValueError("busy")
                 if path == "/upload":
                     return self.send({"path": upload(q, data)})
-                if path == "/delete":
+                if path == "/import":
+                    link = str(json.loads(data).get("url", ""))
+                    return self.send({"path": importer.from_link(link, PROJECTS)})
+                elif path == "/delete":
                     delete(json.loads(data).get("path", ""))
                 elif path == "/restore":
                     restore(data)
@@ -224,6 +229,8 @@ class H(BaseHTTPRequestHandler):
                 elif path == "/install" and os.path.isfile(job["apk"]):
                     subprocess.run(["termux-open", job["apk"]])
             self.send({"ok": True})
+        except urllib.error.URLError:
+            self.send({"error": "fetch"}, code=400)
         except (ValueError, OSError, zipfile.BadZipFile) as e:
             self.send({"error": str(e)}, code=400)
 

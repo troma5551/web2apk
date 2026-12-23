@@ -5,6 +5,8 @@ import urllib.request
 from urllib.parse import urljoin
 from xml.sax.saxutils import quoteattr
 
+import importer
+
 HOME = os.path.expanduser("~")
 BASE = os.path.join(HOME, ".web2apk")
 JAR = os.environ.get("ANDROID_JAR", os.path.join(BASE, "android.jar"))
@@ -197,6 +199,9 @@ def yes(text, old):
 
 def settings(src, old):
     default = os.path.splitext(os.path.basename(src))[0]
+    hint = importer.hints(src) if os.path.isdir(src) else {}
+    default = hint.get("name", default)
+    old = {**hint, **old}
     c = dict(old)
     c["name"] = ask("App name", old.get("name", default)).lstrip("@?") or "App"
     if not old.get("id"):
@@ -256,6 +261,8 @@ def main():
         if os.path.isfile(icon):
             with open(icon, "rb") as f:
                 data = f.read()
+        if not data:
+            data = importer.manifest_icon(os.path.join(tmp, "project"))
         if not data or not data.startswith(b"\x89PNG"):
             data = icon_png(appid)
         with open(p("res/mipmap-xxxhdpi/icon.png"), "wb") as f:
@@ -306,6 +313,13 @@ def main():
             print("Bundling online libraries...")
             bundle_libs(root)
 
+        link = os.path.join(tmp, "project", "url.txt")
+        site = ""
+        if os.path.isfile(link):
+            with open(link, encoding="utf-8") as f:
+                site = f.read().strip()
+            if not site.startswith("https://"):
+                sys.exit("url.txt must contain an https:// address.")
         print("[1/4] Resources...")
         run("aapt2", "compile", "--dir", p("res"), "-o", p("res.zip"))
         run("aapt2", "link", "-I", JAR, "--manifest", p("AndroidManifest.xml"),
@@ -319,10 +333,12 @@ def main():
         print("[3/4] Adding your files...")
         with zipfile.ZipFile(p("base.apk"), "a", zipfile.ZIP_DEFLATED) as z:
             z.write(p("dex/classes.dex"), "classes.dex")
-            z.writestr("assets/config.json", json.dumps(conf))
+            z.writestr("assets/config.json", json.dumps({**conf, "url": site}))
             for d, _, ns in os.walk(root):
                 for n in ns:
                     full = os.path.join(d, n)
+                    if n == "url.txt":
+                        continue
                     entry = "assets/www/" + os.path.relpath(full, root)
                     if protect and n.lower().endswith(CODE):
                         z.writestr(entry + ".w2e", protect_file(full, key, tmp))

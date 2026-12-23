@@ -21,6 +21,16 @@ public class Main extends Activity {
     GeolocationPermissions.Callback geoCallback;
     String geoOrigin;
     long lastBack;
+    String site = "";
+    boolean offline;
+
+    // The app's own files, or the website it was made for
+    boolean own(String host) {
+        if (HOST.equals(host)) return true;
+        if (site.isEmpty() || host == null) return false;
+        String s = Uri.parse(site).getHost().replaceFirst("^www\\.", "");
+        return host.equals(s) || host.endsWith("." + s);
+    }
 
     @Override
     protected void onCreate(Bundle state) {
@@ -28,6 +38,7 @@ public class Main extends Activity {
         try (InputStream in = getAssets().open("config.json")) {
             cfg = new JSONObject(new java.util.Scanner(in, "UTF-8").useDelimiter("\\A").next());
         } catch (Exception e) { }
+        site = cfg.optString("url");
         final int color = android.graphics.Color.parseColor(cfg.optString("color", "#000000"));
         getWindow().setStatusBarColor(color);
         boolean light = android.graphics.Color.luminance(color) > 0.5;
@@ -73,11 +84,19 @@ public class Main extends Activity {
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                if (HOST.equals(r.getUrl().getHost())) return false;
+                if (own(r.getUrl().getHost())) return false;
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl()));
                 } catch (Exception e) { }
                 return true;
+            }
+
+            @Override
+            public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
+                if (!site.isEmpty() && r.isForMainFrame() && !HOST.equals(r.getUrl().getHost())) {
+                    offline = true;
+                    v.loadUrl("https://" + HOST + "/index.html");
+                }
             }
 
             @Override
@@ -109,7 +128,7 @@ public class Main extends Activity {
 
             @Override
             public void onPermissionRequest(PermissionRequest r) {
-                if (!HOST.equals(r.getOrigin().getHost())) { r.deny(); return; }
+                if (!own(r.getOrigin().getHost())) { r.deny(); return; }
                 java.util.List<String> need = new java.util.ArrayList<>();
                 for (String res : r.getResources()) {
                     if (res.equals(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) need.add("android.permission.CAMERA");
@@ -122,7 +141,7 @@ public class Main extends Activity {
 
             @Override
             public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
-                if (!HOST.equals(Uri.parse(origin).getHost())) { cb.invoke(origin, false, false); return; }
+                if (!own(Uri.parse(origin).getHost())) { cb.invoke(origin, false, false); return; }
                 geoOrigin = origin;
                 geoCallback = cb;
                 requestPermissions(new String[]{"android.permission.ACCESS_FINE_LOCATION",
@@ -158,7 +177,7 @@ public class Main extends Activity {
                 return true;
             }
         });
-        web.loadUrl("https://" + HOST + "/index.html");
+        web.loadUrl(site.isEmpty() ? "https://" + HOST + "/index.html" : site);
     }
 
     // window.App for the app's own pages; download links are saved natively
