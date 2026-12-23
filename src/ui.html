@@ -1,0 +1,91 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>web2apk</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:560px;padding:16px;background:#0f1117;color:#e6e8ef;font-family:system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center}h1{font-size:24px;margin:8px 0}h2{font-size:17px;margin:0 0 12px}p{color:#8b93a7;margin:4px 0 16px}
+section{background:#181b25;border:1px solid #262b3a;border-radius:16px;padding:16px;margin-bottom:14px}
+input,select{width:100%;font-size:16px;padding:11px;margin:6px 0 12px;border-radius:10px;border:1px solid #30364a;background:#10131b;color:inherit}
+input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:#5b8cff}input[type=color]{height:48px;padding:4px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #262b3a}
+button,.btn{display:block;width:100%;text-align:center;text-decoration:none;font-size:16px;font-weight:700;padding:13px;margin-top:10px;border:0;border-radius:12px;background:#5b8cff;color:#fff}
+#lang{width:auto;margin:0;padding:8px 14px}.alt{background:#262b3a}button:disabled{opacity:.5}progress{width:100%;margin-top:10px}
+small{display:block;color:#8b93a7;margin-top:8px}summary{padding:10px 0;font-weight:700}
+pre{direction:ltr;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:#10131b;border-radius:10px;padding:10px;max-height:220px;overflow:auto}
+#msg{position:sticky;bottom:10px;background:#3b4a78;border-radius:12px;padding:12px}[hidden]{display:none!important}
+</style>
+<header><h1>📦 web2apk</h1><button class="alt" id="lang"></button></header><p data-i="tag"></p>
+<section><h2 data-i="s1"></h2><select id="project"></select>
+<label class="btn alt"><span data-i="upload"></span><input id="files" type="file" multiple hidden></label>
+<label class="btn alt"><span data-i="icon"></span><input id="icon" type="file" accept="image/png" hidden></label><button class="alt" id="del" data-i="del" hidden></button></section>
+<section><h2 data-i="s2"></h2>
+<label><span data-i="name"></span><input id="name"></label>
+<label><span data-i="version"></span><input id="version" dir="ltr"></label>
+<label class="row"><span data-i="protect"></span><input type="checkbox" id="protect"></label>
+<label class="row"><span data-i="offline"></span><input type="checkbox" id="offline"></label>
+<label class="row"><span data-i="fullscreen"></span><input type="checkbox" id="fullscreen"></label>
+<details><summary data-i="more"></summary>
+<label><span data-i="id"></span><input id="id" dir="ltr"></label>
+<label><span data-i="orient"></span><select id="orient"><option value="auto" data-i="auto"></option><option value="portrait" data-i="portrait"></option><option value="landscape" data-i="landscape"></option></select></label>
+<label><span data-i="color"></span><input type="color" id="color"></label>
+<label class="row"><span data-i="awake"></span><input type="checkbox" id="awake"></label>
+<label class="row"><span data-i="camera"></span><input type="checkbox" id="camera"></label>
+<label class="row"><span data-i="mic"></span><input type="checkbox" id="mic"></label>
+<label class="row"><span data-i="location"></span><input type="checkbox" id="location"></label>
+<label><span data-i="exitText"></span><input id="exitText" dir="auto"></label></details>
+<small data-i="note"></small></section>
+<section><button id="go" data-i="go"></button><progress id="bar" max="5" hidden></progress>
+<div id="status"></div><pre id="log" hidden></pre>
+<div id="result" hidden><a class="btn" id="dl" data-i="dl"></a><button class="alt" id="inst" data-i="inst"></button></div></section>
+<section><details><summary data-i="backup"></summary><small data-i="backupNote"></small>
+<a class="btn alt" id="save" data-i="save" hidden></a>
+<label class="btn alt"><span data-i="restore"></span><input id="restore" type="file" accept=".zip" hidden></label></details></section>
+<div id="msg" hidden></div>
+<script>
+const L={en:{version:'Version (empty = automatic)',del:'🗑️ Delete this project',delAsk:'Delete this uploaded project and its settings?',backup:'🔑 Backup',backupNote:'Without this backup you cannot update your installed apps from a new phone or a reinstalled Termux. Keep it private.',save:'⬇️ Save backup',restore:'⬆️ Restore backup',restoreAsk:'Replace the current signing key and settings?',restored:'Restored ✅',nodelete:'Only uploaded projects can be deleted',badbackup:'This is not a web2apk backup',tag:'Turn your web project into an Android app',s1:'1. Project',s2:'2. Settings',upload:'⬆️ Upload a ZIP or project files',icon:'🖼️ Choose a PNG icon',name:'App name',protect:'🔒 Encrypt the code',offline:'📴 Bundle online libraries',fullscreen:'Full screen',more:'More settings',id:'Package ID (fixed after first build)',orient:'Orientation',auto:'Auto',portrait:'Portrait',landscape:'Landscape',color:'Top bar color',awake:'Keep screen on',camera:'Camera permission',mic:'Microphone permission',location:'Location permission',exitText:'Exit message',exitDef:'Press back again to exit',note:'Encryption stops casual copying. A skilled person can still recover the code, so keep passwords and secret keys out of it.',go:'🚀 Build APK',dl:'⬇️ Download APK',inst:'📲 Open installer',running:'⏳ Building...',done:'✅ Done! Saved in Download/APK',error:'❌ Build failed, see the log',none:'No projects yet, upload your files',pname:'Project name (same name updates it)',up:'Uploaded ✅',iconOk:'Icon saved ✅',first:'Upload a project first',npm:'This will run npm install and build (the project code). Continue?',hint:'If nothing opens, use Download',session:'Session ended. Run web2apk in Termux again',off:'Cannot reach web2apk. Is Termux running?',busy:'Wait for the build to finish',folder:'Choose a folder project',png:'The icon must be a PNG',file:'Invalid file name',missing:'Project not found',badid:'Bad package ID, e.g. com.troma.app',big:'File is larger than 200 MB'},
+ar:{version:'رقم الإصدار (فارغ = تلقائي)',del:'🗑️ حذف هذا المشروع',delAsk:'حذف هذا المشروع المرفوع وإعداداته؟',backup:'🔑 النسخ الاحتياطي',backupNote:'بدون هذه النسخة لا يمكنك تحديث تطبيقاتك المثبتة من هاتف جديد أو بعد إعادة تثبيت Termux. احفظها لنفسك.',save:'⬇️ حفظ نسخة',restore:'⬆️ استرجاع نسخة',restoreAsk:'استبدال مفتاح التوقيع والإعدادات الحالية؟',restored:'تم الاسترجاع ✅',nodelete:'يمكن حذف المشاريع المرفوعة فقط',badbackup:'هذا ليس ملف نسخة web2apk',tag:'حوّل مشروع الويب إلى تطبيق أندرويد',s1:'١. المشروع',s2:'٢. الإعدادات',upload:'⬆️ رفع ZIP أو ملفات المشروع',icon:'🖼️ اختيار أيقونة PNG',name:'اسم التطبيق',protect:'🔒 تشفير الكود',offline:'📴 تضمين المكتبات الخارجية',fullscreen:'ملء الشاشة',more:'إعدادات أخرى',id:'معرّف الحزمة (ثابت بعد أول بناء)',orient:'اتجاه الشاشة',auto:'تلقائي',portrait:'عمودي',landscape:'أفقي',color:'لون الشريط العلوي',awake:'إبقاء الشاشة مضاءة',camera:'إذن الكاميرا',mic:'إذن المايكروفون',location:'إذن الموقع',exitText:'رسالة الخروج',exitDef:'اضغط رجوع مرة أخرى للخروج',note:'التشفير يمنع النسخ السهل، لكن الخبير يستطيع استخراج الكود، فلا تضع فيه كلمات مرور أو مفاتيح سرية.',go:'🚀 بناء التطبيق',dl:'⬇️ تنزيل APK',inst:'📲 فتح المثبّت',running:'⏳ جارٍ البناء...',done:'✅ تم! الملف في Download/APK',error:'❌ فشل البناء، راجع السجل',none:'لا توجد مشاريع، ارفع ملفاتك',pname:'اسم المشروع (نفس الاسم يحدّثه)',up:'تم الرفع ✅',iconOk:'تم حفظ الأيقونة ✅',first:'ارفع مشروعاً أولاً',npm:'سيُشغَّل npm install و build (كود المشروع). متابعة؟',hint:'إن لم يظهر المثبّت فاستخدم زر التنزيل',session:'انتهت الجلسة، اكتب web2apk في Termux من جديد',off:'تعذر الاتصال، هل Termux يعمل؟',busy:'انتظر حتى ينتهي البناء',folder:'اختر مشروعاً على شكل مجلد',png:'الأيقونة يجب أن تكون PNG',file:'اسم ملف غير صالح',missing:'المشروع غير موجود',badid:'معرّف الحزمة غير صالح، مثال: com.troma.app',big:'الملف أكبر من 200 ميغا'}};
+const T=new URLSearchParams(location.search).get('t'),$=i=>document.getElementById(i),
+TEXT=['name','version','id','orient','color','exitText'],BOOL=['protect','offline','fullscreen','awake','camera','mic','location'];
+let lang='en',list=[],job={status:'idle'},timer;
+try{lang=localStorage.lang=='ar'?'ar':'en'}catch(e){}
+const t=k=>L[lang][k]||k;
+function say(k){$('msg').textContent=t(k);$('msg').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('msg').hidden=true,5000)}
+function translate(){document.documentElement.lang=lang;document.documentElement.dir=lang=='ar'?'rtl':'ltr';$('lang').textContent=lang=='ar'?'English':'العربية';
+document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));show(job)}
+$('lang').onclick=()=>{const old=t('exitDef');lang=lang=='ar'?'en':'ar';try{localStorage.lang=lang}catch(e){}
+if($('exitText').value==old)$('exitText').value=t('exitDef');if(!list.length&&$('project').options[0])$('project').options[0].text=t('none');translate()};
+async function api(url,body){let r;try{r=await fetch(url,{method:body===undefined?'GET':'POST',headers:{'X-Token':T},body})}catch(e){throw Error('off')}
+if(r.status==403)throw Error('session');const d=await r.json();if(!r.ok)throw Error(d.error);return d}
+const current=()=>list.find(p=>p.path==$('project').value);
+function fill(){const p=current(),c=p?p.conf:{};
+$('del').hidden=!(p&&p.mine);
+const def={version:'',name:p?p.label:'',id:'',orient:'auto',color:'#000000',exitText:t('exitDef'),protect:true};
+for(const k of TEXT)$(k).value=c[k]??def[k];for(const k of BOOL)$(k).checked=!!(c[k]??def[k]);$('id').readOnly=!!c.id}
+async function refresh(select){const d=await api('/state');list=d.projects;$('save').hidden=!d.key;$('save').href='/backup?t='+T;const old=select||$('project').value||d.job.src;
+$('project').replaceChildren(...list.map(p=>new Option(p.label+' — '+p.path.split('/').slice(-2).join('/'),p.path)));
+if(!list.length)$('project').add(new Option(t('none'),''));
+if(list.some(p=>p.path==old))$('project').value=old;fill();show(d.job);if(d.job.status=='running')poll()}
+function show(j){job=j;const run=j.status=='running';$('go').disabled=run;
+$('status').textContent=j.status=='idle'?'':t(j.status);
+const step=(j.log||'').match(/\[(\d)\/4\]/g);$('bar').hidden=!run;$('bar').value=step?+step.at(-1)[1]:0.3;
+$('log').hidden=!j.log;$('log').textContent=j.log||'';$('log').scrollTop=1e9;
+$('result').hidden=j.status!='done';$('dl').href='/apk?t='+T}
+let polling=false;
+async function poll(){if(polling)return;polling=true;try{let d;do{await new Promise(r=>setTimeout(r,800));d=await api('/state');show(d.job)}while(d.job.status=='running');polling=false;await refresh()}catch(e){polling=false;say(e.message)}}
+const safe=f=>async e=>{try{await f(e)}catch(x){say(x.message)}finally{if(e.target.type=='file')e.target.value=''}};
+$('project').onchange=fill;
+$('files').onchange=safe(async e=>{const fs=[...e.target.files];if(!fs.length)return;
+const zip=fs.length==1&&/\.zip$/i.test(fs[0].name);
+const name=prompt(t('pname'),zip?fs[0].name.slice(0,-4):'MyApp');if(!name)return;
+let r;for(const f of fs)r=await api('/upload?'+new URLSearchParams({kind:zip?'zip':'file',project:name,name:f.name}),f);
+await refresh(r.path);say('up')});
+$('icon').onchange=safe(async e=>{const f=e.target.files[0];if(!f)return;
+await api('/upload?'+new URLSearchParams({kind:'icon',path:$('project').value}),f);say('iconOk')});
+$('go').onclick=safe(async()=>{const p=current();if(!p)return say('first');
+if(p.npm&&!confirm(t('npm')))return;
+const b={path:p.path};for(const k of TEXT)b[k]=$(k).value;for(const k of BOOL)b[k]=$(k).checked;
+await api('/build',JSON.stringify(b));await refresh(p.path)});
+$('inst').onclick=safe(async()=>{await api('/install','');say('hint')});
+$('del').onclick=safe(async()=>{if(!confirm(t('delAsk')))return;await api('/delete',JSON.stringify({path:current().path}));await refresh()});
+$('restore').onchange=safe(async e=>{const f=e.target.files[0];if(!f||!confirm(t('restoreAsk')))return;await api('/restore',f);await refresh();say('restored')});
+translate();refresh().catch(e=>say(e.message));
+</script></html>

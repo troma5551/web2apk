@@ -1,0 +1,10 @@
+# Never publish signing keys, backups or builds
+*.p12
+*.pass
+*.jks
+*.keystore
+web2apk-backup*.zip
+projects.json
+*.apk
+android.jar
+__pycache__/
