@@ -4,6 +4,8 @@
 
 [English](README.md)
 
+<img src="docs/screenshot-ar.png" alt="واجهة الأداة" width="300">
+
 ## التثبيت
 
 نزّل Termux من F-Droid أو GitHub، ثم الصق هذا الأمر:
